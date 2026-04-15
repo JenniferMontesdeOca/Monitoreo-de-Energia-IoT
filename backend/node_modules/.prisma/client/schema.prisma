@@ -1,0 +1,51 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Criticality {
+  info
+  warning
+  error
+}
+
+enum NodeStatus {
+  online
+  offline
+  alert
+}
+
+model Node {
+  id              String      @id @default(uuid()) @db.Uuid
+  name            String
+  location        String
+  firmwareVersion String      @map("firmware_version")
+  status          NodeStatus  @default(online)
+  createdAt       DateTime    @default(now()) @map("created_at")
+  updatedAt       DateTime    @updatedAt @map("updated_at")
+  metrics         MetricLog[]
+
+  @@map("nodes")
+}
+
+model MetricLog {
+  id             String      @id @default(uuid()) @db.Uuid
+  timestamp      DateTime
+  nodeId         String      @map("node_id") @db.Uuid
+  wattsGenerated Decimal     @map("watts_generated") @db.Decimal(10, 2)
+  voltage        Decimal     @db.Decimal(10, 2)
+  statusCode     Int         @map("status_code")
+  criticality    Criticality
+  message        String
+  createdAt      DateTime    @default(now()) @map("created_at")
+  node           Node        @relation(fields: [nodeId], references: [id], onDelete: Cascade)
+
+  @@index([timestamp])
+  @@index([nodeId])
+  @@index([criticality])
+  @@map("metrics_log")
+}
